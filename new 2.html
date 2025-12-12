@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Game 🕹️</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+            padding: 20px;
+            color: white;
+            text-align: center;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+        
+        .subtitle {
+            margin-bottom: 20px;
+            color: #ffcc00;
+        }
+        
+        .level-selector {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+        
+        .level-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+        
+        .level-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .level-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .level-easy {
+            background: #2ecc71;
+            color: white;
+        }
+        
+        .level-medium {
+            background: #f39c12;
+            color: white;
+        }
+        
+        .level-hard {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+        
+        .info-box h3 {
+            color: #ffcc00;
+            margin-bottom: 5px;
+        }
+        
+        .info-box p {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+        
+        .game-board {
+            margin: 30px auto;
+            max-width: 800px;
+        }
+        
+        .card {
+            width: 80px;
+            height: 80px;
+            background: #3498db;
+            border-radius: 10px;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.5s;
+            position: relative;
+            display: inline-block;
+            margin: 5px;
+        }
+        
+        @media (max-width: 768px) {
+            .card {
+                width: 70px;
+                height: 70px;
+                margin: 4px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .card {
+                width: 60px;
+                height: 60px;
+                margin: 3px;
+            }
+        }
+        
+        .card.flipped {
+            background: white;
+            transform: rotateY(180deg);
+            cursor: default;
+        }
+        
+        .card.matched {
+            background: #2ecc71;
+            cursor: default;
+            transform: rotateY(180deg);
+        }
+        
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+        }
+        
+        @media (max-width: 768px) {
+            .card-front, .card-back {
+                font-size: 1.8rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .card-front, .card-back {
+                font-size: 1.5rem;
+            }
+        }
+        
+        .card-back {
+            background: #3498db;
+            color: white;
+        }
+        
+        .card-front {
+            background: white;
+            color: #2c3e50;
+            transform: rotateY(180deg);
+        }
+        
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            background: #2ecc71;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        #resetBtn {
+            background: #e74c3c;
+        }
+        
+        #hintBtn {
+            background: #9b59b6;
+        }
+        
+        .debug {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 0.9rem;
+            text-align: right;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .timer {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #ffcc00;
+        }
+        
+        /* أنيميشنز توقيع SHA */
+        @keyframes logoFloat {
+            0%, 100% { 
+                transform: translateY(0) rotate(0deg); 
+                box-shadow: 
+                    0 10px 25px rgba(102, 126, 234, 0.4),
+                    0 0 30px rgba(255, 204, 0, 0.3);
+            }
+            50% { 
+                transform: translateY(-15px) rotate(5deg); 
+                box-shadow: 
+                    0 20px 40px rgba(102, 126, 234, 0.6),
+                    0 0 40px rgba(255, 204, 0, 0.5);
+            }
+        }
+        
+        @keyframes crownBounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-10px); }
+        }
+        
+        @keyframes backgroundShift {
+            0% { transform: scale(1); opacity: 0.7; }
+            100% { transform: scale(1.2); opacity: 1; }
+        }
+        
+        @keyframes textGlow {
+            0%, 100% { 
+                text-shadow: 0 0 10px rgba(255, 204, 0, 0.5); 
+            }
+            50% { 
+                text-shadow: 0 0 20px rgba(255, 204, 0, 0.8), 
+                            0 0 30px rgba(255, 204, 0, 0.6); 
+            }
+        }
+        
+        @keyframes starTwinkle {
+            0%, 100% { 
+                opacity: 0.3; 
+                transform: scale(0.8); 
+            }
+            50% { 
+                opacity: 1; 
+                transform: scale(1.2); 
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Memory Game 🕹️</h1>
+        <p class="subtitle">اختبر ذاكرتك مع مستويات مختلفة من الصعوبة</p>
+        
+        <!-- اختيار المستوى -->
+        <div class="level-selector">
+            <h3>اختر مستوى الصعوبة:</h3>
+            <div class="level-buttons">
+                <button class="level-btn level-easy" onclick="selectLevel('easy')">سهل (٨ بطاقات)</button>
+                <button class="level-btn level-medium" onclick="selectLevel('medium')">متوسط (١٦ بطاقة)</button>
+                <button class="level-btn level-hard" onclick="selectLevel('hard')">صعب (٢٤ بطاقة)</button>
+            </div>
+            <div id="levelInfo" style="margin-top: 10px;">
+                <p>المستوى المحدد: <span id="currentLevel">سهل</span></p>
+            </div>
+        </div>
+        
+        <!-- معلومات اللعبة -->
+        <div class="game-info">
+            <div class="info-box">
+                <h3>المستوى</h3>
+                <p id="levelName">سهل</p>
+            </div>
+            <div class="info-box">
+                <h3>المحاولات</h3>
+                <p id="moves">0</p>
+            </div>
+            <div class="info-box">
+                <h3>المطابقات</h3>
+                <p id="matches">0/4</p>
+            </div>
+            <div class="info-box">
+                <h3>الوقت</h3>
+                <p class="timer" id="timer">00:00</p>
+            </div>
+        </div>
+        
+        <!-- لوحة اللعبة -->
+        <div class="game-board" id="gameBoard">
+            <!-- البطاقات تضاف هنا -->
+        </div>
+        
+        <!-- أزرار التحكم -->
+        <div class="controls">
+            <button onclick="startGame()">🎮 بدء جديد</button>
+            <button onclick="showHint()" id="hintBtn">💡 تلميح (3 متبقية)</button>
+            <button onclick="resetGame()" id="resetBtn">🔄 إعادة تعيين</button>
+            <button onclick="showDebug()">🐛 تصحيح</button>
+        </div>
+        
+        <!-- قسم التصحيح -->
+        <div class="debug" id="debug" style="display: none;">
+            <h4>معلومات التصحيح:</h4>
+            <div id="debugInfo"></div>
+        </div>
+        
+        <!-- ================ توقيع SHA ================ -->
+        <div id="signature-sha" style="
+            position: relative;
+            margin: 50px auto 30px;
+            max-width: 450px;
+            padding: 30px;
+            background: linear-gradient(135deg, 
+                rgba(102, 126, 234, 0.15), 
+                rgba(118, 75, 162, 0.15)
+            );
+            border-radius: 25px;
+            text-align: center;
+            overflow: hidden;
+            border: 2px solid rgba(255, 204, 0, 0.3);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
+            backdrop-filter: blur(10px);
+            transition: all 0.5s ease;
+        ">
+            
+            <!-- تأثيرات خلفية متحركة -->
+            <div style="
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: 
+                    radial-gradient(circle at 20% 80%, rgba(255, 204, 0, 0.1) 0%, transparent 50%),
+                    radial-gradient(circle at 80% 20%, rgba(102, 126, 234, 0.1) 0%, transparent 50%);
+                animation: backgroundShift 8s ease-in-out infinite alternate;
+                z-index: 0;
+            "></div>
+            
+            <!-- الشعار الرئيسي -->
+            <div style="position: relative; z-index: 2;">
+                <!-- رمز SHA مع تأثير -->
+                <div style="
+                    position: relative;
+                    width: 100px;
+                    height: 100px;
+                    margin: 0 auto 25px;
+                    background: linear-gradient(135deg, 
+                        #667eea 0%, 
+                        #764ba2 50%, 
+                        #ffcc00 100%
+                    );
+                    border-radius: 50%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-family: 'Courier New', monospace;
+                    font-size: 2.8rem;
+                    font-weight: 900;
+                    color: white;
+                    text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+                    border: 4px solid rgba(255, 255, 255, 0.3);
+                    box-shadow: 
+                        0 10px 25px rgba(102, 126, 234, 0.4),
+                        0 0 30px rgba(255, 204, 0, 0.3),
+                        inset 0 0 20px rgba(255, 255, 255, 0.2);
+                    animation: logoFloat 4s ease-in-out infinite;
+                    cursor: pointer;
+                    transition: all 0.3s ease;
+                " 
+                onmouseover="this.style.transform='scale(1.1) rotate(360deg)';"
+                onmouseout="this.style.transform='scale(1) rotate(0deg)';">
+                    <span style="
+                        background: linear-gradient(to bottom, #fff, #ffcc00);
+                        -webkit-background-clip: text;
+                        -webkit-text-fill-color: transparent;
+                        background-clip: text;
+                    ">
+                        SHA
+                    </span>
+                </div>
+                
+                <!-- التاج فوق SHA -->
+                <div style="
+                    position: absolute;
+                    top: 20px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    font-size: 2rem;
+                    color: #ffcc00;
+                    text-shadow: 0 0 20px rgba(255, 204, 0, 0.7);
+                    animation: crownBounce 2s ease-in-out infinite;
+                    z-index: 3;
+                ">
+                    👑
+                </div>
+                
+                <!-- العنوان الرئيسي -->
+                <h3 style="
+                    color: #ffcc00;
+                    margin: 10px 0 5px;
+                    font-size: 1.8rem;
+                    text-shadow: 0 2px 10px rgba(255, 204, 0, 0.4);
+                    letter-spacing: 1px;
+                    position: relative;
+                    display: inline-block;
+                ">
+                    <span style="
+                        display: inline-block;
+                        animation: textGlow 2s ease-in-out infinite;
+                    ">
+                        SHA Creative
+                    </span>
+                </h3>
+                
+                <!-- الوصف -->
+                <p style="
+                    color: rgba(255, 255, 255, 0.9);
+                    margin-bottom: 20px;
+                    font-size: 1.1rem;
+                    line-height: 1.6;
+                    max-width: 350px;
+                    margin-left: auto;
+                    margin-right: auto;
+                ">
+                    <span style="color: #2ecc71;">❤️</span>
+                    حيث الإبداع يلتقي بالتكنولوجيا
+                    <span style="color: #2ecc71;">❤️</span>
+                </p>
+                
+                <!-- البطاقات التقنية -->
+                <div style="
+                    display: grid;
+                    grid-template-columns: repeat(3, 1fr);
+                    gap: 15px;
+                    margin: 25px 0;
+                ">
+                    <div style="
+                        background: rgba(52, 152, 219, 0.15);
+                        padding: 12px;
+                        border-radius: 12px;
+                        border: 1px solid rgba(52, 152, 219, 0.3);
+                        transition: all 0.3s ease;
+                    " onmouseover="this.style.transform='translateY(-5px)';" 
+                       onmouseout="this.style.transform='translateY(0)';">
+                        <div style="font-size: 1.5rem; margin-bottom: 8px;">⚡</div>
+                        <div style="color: #3498db; font-size: 0.85rem; font-weight: bold;">أداء عالي</div>
+                    </div>
+                    
+                    <div style="
+                        background: rgba(46, 204, 113, 0.15);
+                        padding: 12px;
+                        border-radius: 12px;
+                        border: 1px solid rgba(46, 204, 113, 0.3);
+                        transition: all 0.3s ease;
+                    " onmouseover="this.style.transform='translateY(-5px)';" 
+                       onmouseout="this.style.transform='translateY(0)';">
+                        <div style="font-size: 1.5rem; margin-bottom: 8px;">🎨</div>
+                        <div style="color: #2ecc71; font-size: 0.85rem; font-weight: bold;">تصميم فريد</div>
+                    </div>
+                    
+                    <div style="
+                        background: rgba(155, 89, 182, 0.15);
+                        padding: 12px;
+                        border-radius: 12px;
+                        border: 1px solid rgba(155, 89, 182, 0.3);
+                        transition: all 0.3s ease;
+                    " onmouseover="this.style.transform='translateY(-5px)';" 
+                       onmouseout="this.style.transform='translateY(0)';">
+                        <div style="font-size: 1.5rem; margin-bottom: 8px;">🚀</div>
+                        <div style="color: #9b59b6; font-size: 0.85rem; font-weight: bold;">إبداع مميز</div>
+                    </div>
+                </div>
+                
+                <!-- الشعار السفلي -->
+                <div style="
+                    margin-top: 20px;
+                    padding-top: 15px;
+                    border-top: 1px solid rgba(255, 255, 255, 0.1);
+                ">
+                    <p style="
+                        color: rgba(255, 255, 255, 0.7);
+                        font-size: 0.85rem;
+                        letter-spacing: 2px;
+                        text-transform: uppercase;
+                    ">
+                        SHA <span style="color: #ffcc00;">✦</span> 2024
+                    </p>
+                    
+                    <!-- النجوم المتحركة -->
+                    <div style="
+                        display: flex;
+                        justify-content: center;
+                        gap: 10px;
+                        margin-top: 10px;
+                    ">
+                        <span style="
+                            color: #ffcc00;
+                            animation: starTwinkle 1.5s infinite;
+                            animation-delay: 0s;
+                        ">✦</span>
+                        <span style="
+                            color: #667eea;
+                            animation: starTwinkle 1.5s infinite;
+                            animation-delay: 0.3s;
+                        ">✦</span>
+                        <span style="
+                            color: #2ecc71;
+                            animation: starTwinkle 1.5s infinite;
+                            animation-delay: 0.6s;
+                        ">✦</span>
+                        <span style="
+                            color: #e74c3c;
+                            animation: starTwinkle 1.5s infinite;
+                            animation-delay: 0.9s;
+                        ">✦</span>
+                        <span style="
+                            color: #ffcc00;
+                            animation: starTwinkle 1.5s infinite;
+                            animation-delay: 1.2s;
+                        ">✦</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ========== نهاية توقيع SHA ========== -->
+        
+    </div>  <!-- نهاية الـ container -->
+
+    <script>
+        // ===== متغيرات اللعبة =====
+        let gameState = {
+            cards: [],
+            flippedIndices: [], // مؤشرات البطاقات المقلوبة حالياً
+            matchedIndices: [], // مؤشرات البطاقات المتطابقة
+            moves: 0,
+            canFlip: true,
+            isChecking: false,
+            level: 'easy',
+            symbols: [],
+            time: 0,
+            timerInterval: null,
+            hintsRemaining: 3
+        };
+        
+        // ===== الرموز لكل مستوى =====
+        const levelSymbols = {
+            easy: ['🐱', '🐶', '🐰', '🦊'],
+            medium: ['🐱', '🐶', '🐰', '🦊', '🐻', '🐼', '🐯', '🦁'],
+            hard: ['🐱', '🐶', '🐰', '🦊', '🐻', '🐼', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵']
+        };
+        
+        // ===== اختيار المستوى =====
+        function selectLevel(level) {
+            gameState.level = level;
+            gameState.symbols = [...levelSymbols[level]];
+            
+            document.getElementById('currentLevel').textContent = 
+                level === 'easy' ? 'سهل' : level === 'medium' ? 'متوسط' : 'صعب';
+            
+            startGame();
+            
+            debugLog(`📊 تم اختيار المستوى: ${level}`);
+        }
+        
+        // ===== بدء اللعبة =====
+        function startGame() {
+            // إيقاف المؤقت السابق
+            if (gameState.timerInterval) {
+                clearInterval(gameState.timerInterval);
+            }
+            
+            // إعادة تعيين كل شيء
+            gameState = {
+                cards: [],
+                flippedIndices: [],
+                matchedIndices: [],
+                moves: 0,
+                canFlip: true,
+                isChecking: false,
+                level: gameState.level,
+                symbols: [...levelSymbols[gameState.level]],
+                time: 0,
+                timerInterval: null,
+                hintsRemaining: 3
+            };
+            
+            // إنشاء البطاقات
+            createCards();
+            
+            // خلط البطاقات
+            shuffleCards();
+            
+            // عرض البطاقات
+            renderBoard();
+            
+            // تحديث العداد
+            updateDisplay();
+            
+            // بدء المؤقت
+            startTimer();
+            
+            // تحديث زر التلميح
+            document.getElementById('hintBtn').textContent = `💡 تلميح (${gameState.hintsRemaining} متبقية)`;
+            
+            debugLog(`🎮 بدأت لعبة جديدة - المستوى: ${gameState.level}`);
+        }
+        
+        // ===== إعادة تعيين اللعبة =====
+        function resetGame() {
+            // إيقاف المؤقت
+            if (gameState.timerInterval) {
+                clearInterval(gameState.timerInterval);
+                gameState.timerInterval = null;
+            }
+            
+            startGame();
+        }
+        
+        // ===== بدء المؤقت =====
+        function startTimer() {
+            gameState.time = 0;
+            updateTimerDisplay();
+            
+            gameState.timerInterval = setInterval(() => {
+                gameState.time++;
+                updateTimerDisplay();
+            }, 1000);
+        }
+        
+        // ===== تحديث عرض المؤقت =====
+        function updateTimerDisplay() {
+            const minutes = Math.floor(gameState.time / 60);
+            const seconds = gameState.time % 60;
+            document.getElementById('timer').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        // ===== إنشاء البطاقات =====
+        function createCards() {
+            gameState.cards = [];
+            
+            // لكل رمز، ننشئ بطاقتين بنفس الرمز
+            gameState.symbols.forEach(symbol => {
+                gameState.cards.push({
+                    symbol: symbol,
+                    flipped: false,
+                    matched: false,
+                    uniqueId: symbol + '_' + Math.random() // معرف فريد لكل بطاقة
+                });
+                
+                gameState.cards.push({
+                    symbol: symbol,
+                    flipped: false,
+                    matched: false,
+                    uniqueId: symbol + '_' + Math.random()
+                });
+            });
+            
+            debugLog(`تم إنشاء ${gameState.cards.length} بطاقة`);
+        }
+        
+        // ===== خلط البطاقات =====
+        function shuffleCards() {
+            for (let i = gameState.cards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [gameState.cards[i], gameState.cards[j]] = [gameState.cards[j], gameState.cards[i]];
+            }
+        }
+        
+        // ===== عرض اللوحة =====
+        function renderBoard() {
+            const gameBoard = document.getElementById('gameBoard');
+            gameBoard.innerHTML = '';
+            
+            gameState.cards.forEach((card, index) => {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'card';
+                cardElement.dataset.index = index;
+                cardElement.dataset.symbol = card.symbol;
+                
+                // تحديد حالة البطاقة
+                if (card.matched) {
+                    cardElement.classList.add('matched');
+                } else if (card.flipped) {
+                    cardElement.classList.add('flipped');
+                }
+                
+                // إضافة المحتوى
+                cardElement.innerHTML = `
+                    <div class="card-front">${card.symbol}</div>
+                    <div class="card-back">?</div>
+                `;
+                
+                // إضافة حدث النقر
+                cardElement.addEventListener('click', () => handleCardClick(index));
+                
+                gameBoard.appendChild(cardElement);
+            });
+        }
+        
+        // ===== التعامل مع نقر البطاقة =====
+        function handleCardClick(index) {
+            // التحقق من الشروط
+            if (!gameState.canFlip || 
+                gameState.isChecking ||
+                gameState.cards[index].matched ||
+                gameState.cards[index].flipped ||
+                gameState.flippedIndices.includes(index) ||
+                gameState.flippedIndices.length >= 2) {
+                return;
+            }
+            
+            debugLog(`تم النقر على البطاقة ${index}: ${gameState.cards[index].symbol}`);
+            
+            // قلب البطاقة
+            gameState.cards[index].flipped = true;
+            gameState.flippedIndices.push(index);
+            
+            // تحديث العرض
+            renderBoard();
+            
+            // إذا كان هناك بطاقتين مقلوبتين
+            if (gameState.flippedIndices.length === 2) {
+                gameState.moves++;
+                gameState.canFlip = false;
+                gameState.isChecking = true;
+                
+                // التحقق من التطابق بعد تأخير
+                setTimeout(checkForMatch, 600);
+            }
+            
+            updateDisplay();
+        }
+        
+        // ===== التحقق من التطابق =====
+        function checkForMatch() {
+            const [index1, index2] = gameState.flippedIndices;
+            const card1 = gameState.cards[index1];
+            const card2 = gameState.cards[index2];
+            
+            debugLog(`🔍 أتحقق: ${card1.symbol} (${index1}) و ${card2.symbol} (${index2})`);
+            debugLog(`هل متطابقان؟ ${card1.symbol === card2.symbol ? 'نعم ✅' : 'لا ❌'}`);
+            
+            if (card1.symbol === card2.symbol) {
+                // ✅ تطابق ناجح
+                debugLog('🎉 تطابق ناجح!');
+                
+                // تحديث حالة البطاقات
+                card1.matched = true;
+                card2.matched = true;
+                
+                // إضافة إلى البطاقات المتطابقة
+                gameState.matchedIndices.push(index1, index2);
+                
+                // تنظيف البطاقات المقلوبة
+                gameState.flippedIndices = [];
+                
+                // تحديث العرض
+                renderBoard();
+                
+                // السماح بالاستمرار
+                gameState.canFlip = true;
+                gameState.isChecking = false;
+                
+                // التحقق من الفوز
+                if (gameState.matchedIndices.length === gameState.cards.length) {
+                    setTimeout(() => {
+                        // إيقاف المؤقت
+                        clearInterval(gameState.timerInterval);
+                        
+                        // عرض رسالة الفوز
+                        alert(`🎊 فوز! 
+المستوى: ${gameState.level === 'easy' ? 'سهل' : gameState.level === 'medium' ? 'متوسط' : 'صعب'}
+المحاولات: ${gameState.moves}
+الوقت: ${document.getElementById('timer').textContent}`);
+                    }, 300);
+                }
+            } else {
+                // ❌ لا تطابق
+                debugLog('❌ لا تطابق، سأعيد البطاقات');
+                
+                // إرجاع البطاقات بعد تأخير
+                setTimeout(() => {
+                    card1.flipped = false;
+                    card2.flipped = false;
+                    
+                    // تنظيف البطاقات المقلوبة
+                    gameState.flippedIndices = [];
+                    
+                    // تحديث العرض
+                    renderBoard();
+                    
+                    // السماح بالاستمرار
+                    gameState.canFlip = true;
+                    gameState.isChecking = false;
+                }, 1000);
+            }
+            
+            updateDisplay();
+        }
+        
+        // ===== عرض تلميح =====
+        function showHint() {
+            if (gameState.hintsRemaining <= 0) {
+                alert('❌ لا توجد تلميحات متبقية!');
+                return;
+            }
+            
+            // العثور على بطاقات غير متطابقة وغير مقلوبة
+            const unmatchedCards = gameState.cards
+                .map((card, index) => ({card, index}))
+                .filter(item => !item.card.matched && !item.card.flipped);
+            
+            if (unmatchedCards.length < 2) {
+                alert('⚠️ جميع البطاقات إما متطابقة أو مقلوبة!');
+                return;
+            }
+            
+            // اختيار بطاقتين عشوائياً لها نفس الرمز
+            let foundMatch = false;
+            
+            // محاولة العثور على زوج متطابق
+            for (let i = 0; i < unmatchedCards.length && !foundMatch; i++) {
+                for (let j = i + 1; j < unmatchedCards.length && !foundMatch; j++) {
+                    if (unmatchedCards[i].card.symbol === unmatchedCards[j].card.symbol) {
+                        // قلب البطاقتين مؤقتاً
+                        gameState.cards[unmatchedCards[i].index].flipped = true;
+                        gameState.cards[unmatchedCards[j].index].flipped = true;
+                        
+                        // تحديث العرض
+                        renderBoard();
+                        
+                        // إرجاع البطاقتين بعد ثانيتين
+                        setTimeout(() => {
+                            gameState.cards[unmatchedCards[i].index].flipped = false;
+                            gameState.cards[unmatchedCards[j].index].flipped = false;
+                            renderBoard();
+                        }, 2000);
+                        
+                        foundMatch = true;
+                    }
+                }
+            }
+            
+            // إذا لم نجد تطابقاً، نعرض بطاقتين عشوائياً
+            if (!foundMatch) {
+                const randomIndex1 = Math.floor(Math.random() * unmatchedCards.length);
+                let randomIndex2;
+                
+                do {
+                    randomIndex2 = Math.floor(Math.random() * unmatchedCards.length);
+                } while (randomIndex2 === randomIndex1);
+                
+                // قلب البطاقتين مؤقتاً
+                gameState.cards[unmatchedCards[randomIndex1].index].flipped = true;
+                gameState.cards[unmatchedCards[randomIndex2].index].flipped = true;
+                
+                // تحديث العرض
+                renderBoard();
+                
+                // إرجاع البطاقتين بعد ثانيتين
+                setTimeout(() => {
+                    gameState.cards[unmatchedCards[randomIndex1].index].flipped = false;
+                    gameState.cards[unmatchedCards[randomIndex2].index].flipped = false;
+                    renderBoard();
+                }, 2000);
+            }
+            
+            // تقليل عدد التلميحات المتبقية
+            gameState.hintsRemaining--;
+            document.getElementById('hintBtn').textContent = `💡 تلميح (${gameState.hintsRemaining} متبقية)`;
+            
+            debugLog(`💡 تم استخدام تلميح، متبقي: ${gameState.hintsRemaining}`);
+        }
+        
+        // ===== تحديث العرض =====
+        function updateDisplay() {
+            document.getElementById('moves').textContent = gameState.moves;
+            
+            const totalPairs = gameState.symbols.length;
+            const matchedPairs = gameState.matchedIndices.length / 2;
+            document.getElementById('matches').textContent = `${matchedPairs}/${totalPairs}`;
+            
+            document.getElementById('levelName').textContent = 
+                gameState.level === 'easy' ? 'سهل' : gameState.level === 'medium' ? 'متوسط' : 'صعب';
+        }
+        
+        // ===== التصحيح =====
+        function debugLog(message) {
+            const debugInfo = document.getElementById('debugInfo');
+            if (debugInfo) {
+                const time = new Date().toLocaleTimeString();
+                debugInfo.innerHTML += `<div>${time} - ${message}</div>`;
+                debugInfo.scrollTop = debugInfo.scrollHeight;
+            }
+            console.log(message);
+        }
+        
+        function showDebug() {
+            const debugDiv = document.getElementById('debug');
+            debugDiv.style.display = debugDiv.style.display === 'none' ? 'block' : 'none';
+        }
+        
+        // ===== بدء اللعبة عند التحميل =====
+        window.addEventListener('DOMContentLoaded', () => {
+            // تحديد المستوى الافتراضي
+            selectLevel('easy');
+            
+            // إضافة تأثير hover لتوقيع SHA
+            const signature = document.getElementById('signature-sha');
+            if (signature) {
+                signature.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-5px)';
+                    this.style.boxShadow = '0 20px 40px rgba(0, 0, 0, 0.35)';
+                });
+                
+                signature.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0)';
+                    this.style.boxShadow = '0 15px 35px rgba(0, 0, 0, 0.25)';
+                });
+            }
+        });
+    </script>
+</body>
+</html>
